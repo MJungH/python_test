@@ -1,11 +1,10 @@
 from pathlib import Path
 
 from checklist_app.models import ParsedBlock, ParsedLine
-from checklist_app.parsers.common import capture_item_block, find_binary_value, find_first_line, read_lines
+from checklist_app.parsers.common import find_binary_value, find_first_line, read_lines
 
 
 def _capture_lte_band_combination(lines: list[str]) -> str:
-    first_block = None
     for index, line in enumerate(lines):
         if line.strip() == "Item 4":
             indent = len(line) - len(line.lstrip(" "))
@@ -20,10 +19,6 @@ def _capture_lte_band_combination(lines: list[str]) -> str:
             block_text = "\n".join(block)
             if "bandEUTRA-r13: 42" in block_text:
                 return block_text
-            if first_block is None:
-                first_block = block_text
-    if first_block is not None:
-        return first_block
     raise KeyError("Missing block for Item 4")
 
 

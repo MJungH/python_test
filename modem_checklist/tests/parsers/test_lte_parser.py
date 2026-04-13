@@ -1,4 +1,5 @@
 from pathlib import Path
+from textwrap import dedent
 
 from checklist_app.parsers.lte import parse_lte_capability
 
@@ -14,6 +15,77 @@ def test_parse_lte_fgi_and_support_flags() -> None:
 
 def test_parse_lte_band_combination_raw_block() -> None:
     parsed = parse_lte_capability(SAMPLE_PATH)
+    assert parsed["combo_b41c_b42c_ul_b42c"].raw_text == (
+        "Item 4\n"
+        "BandCombinationParameters-r13\n"
+        "bandParameterList-r13: 2 items\n"
+        "Item 0\n"
+        "BandParameters-r13\n"
+        "bandEUTRA-r13: 41\n"
+        "Item 1\n"
+        "BandParameters-r13\n"
+        "bandEUTRA-r13: 42"
+    )
+
+
+def test_parse_lte_band_combination_raises_when_combo_signature_is_missing(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_missing_combo.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 1 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to raise KeyError for a missing combo signature")
+
+
+def test_parse_lte_band_combination_selects_the_valid_item4_block(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_multiple_item4.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 1 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    parsed = parse_lte_capability(sample_path)
     assert parsed["combo_b41c_b42c_ul_b42c"].raw_text == (
         "Item 4\n"
         "BandCombinationParameters-r13\n"
