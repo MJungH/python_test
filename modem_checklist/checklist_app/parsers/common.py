@@ -21,7 +21,6 @@ def find_binary_value(line: str) -> str:
 
 
 def capture_item_block(lines: list[str], item_label: str) -> str:
-    first_block = None
     for index, line in enumerate(lines):
         if line.strip() == item_label:
             indent = len(line) - len(line.lstrip(" "))
@@ -33,11 +32,5 @@ def capture_item_block(lines: list[str], item_label: str) -> str:
                 if next_indent <= indent and next_line.strip().startswith("Item "):
                     break
                 block.append(next_line.strip())
-            block_text = "\n".join(block)
-            if "bandEUTRA-r13: 42" in block_text:
-                return block_text
-            if first_block is None:
-                first_block = block_text
-    if first_block is not None:
-        return first_block
+            return "\n".join(block)
     raise KeyError(f"Missing block for {item_label}")
