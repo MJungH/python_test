@@ -4,7 +4,8 @@ from checklist_app.models import ParsedBlock, ParsedLine
 from checklist_app.parsers.common import find_binary_value, find_first_line, read_lines
 
 
-def _capture_lte_band_combination(lines: list[str]) -> str:
+def _iter_item4_blocks(lines: list[str]) -> list[str]:
+    blocks: list[str] = []
     for index, line in enumerate(lines):
         if line.strip() == "Item 4":
             indent = len(line) - len(line.lstrip(" "))
@@ -16,9 +17,28 @@ def _capture_lte_band_combination(lines: list[str]) -> str:
                 if next_indent <= indent and next_line.strip().startswith("Item "):
                     break
                 block.append(next_line.strip())
-            block_text = "\n".join(block)
-            if "bandEUTRA-r13: 42" in block_text:
-                return block_text
+            blocks.append("\n".join(block))
+    return blocks
+
+
+def _is_valid_lte_band_combination(block_text: str) -> bool:
+    return block_text.splitlines() == [
+        "Item 4",
+        "BandCombinationParameters-r13",
+        "bandParameterList-r13: 2 items",
+        "Item 0",
+        "BandParameters-r13",
+        "bandEUTRA-r13: 41",
+        "Item 1",
+        "BandParameters-r13",
+        "bandEUTRA-r13: 42",
+    ]
+
+
+def _capture_lte_band_combination(lines: list[str]) -> str:
+    for block_text in _iter_item4_blocks(lines):
+        if _is_valid_lte_band_combination(block_text):
+            return block_text
     raise KeyError("Missing block for Item 4")
 
 
