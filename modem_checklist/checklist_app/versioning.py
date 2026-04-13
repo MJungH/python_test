@@ -1,7 +1,10 @@
 import re
 
 
-VERSION_PATTERN = re.compile(r"(v\d+\.\d+\.\d+)", re.IGNORECASE)
+VERSION_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9])(v\d+\.\d+\.\d+)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 
 
 def extract_version(text: str) -> str:
