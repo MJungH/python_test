@@ -24,3 +24,11 @@ def test_main_module_runs_bootstrap_entry_point(monkeypatch) -> None:
     runpy.run_module("checklist_app.main", run_name="__main__")
 
     assert calls == [True]
+
+
+def test_run_app_emits_bootstrap_signal(capsys) -> None:
+    from checklist_app.gui import run_app
+
+    run_app()
+
+    assert capsys.readouterr().out.strip() == "Modem checklist GUI bootstrap stub"

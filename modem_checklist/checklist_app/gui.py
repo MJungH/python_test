@@ -1,2 +1,2 @@
 def run_app() -> None:
-    return None
+    print("Modem checklist GUI bootstrap stub")
