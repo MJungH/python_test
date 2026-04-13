@@ -2,7 +2,7 @@ from pathlib import Path
 
 from checklist_app.parsers.lte import parse_lte_capability
 
-SAMPLE_PATH = Path(__file__).resolve().parents[5] / "modem_checklist" / "lte_uecapa.txt"
+SAMPLE_PATH = Path(__file__).resolve().parent / "fixtures" / "lte_uecapa.txt"
 
 
 def test_parse_lte_fgi_and_support_flags() -> None:
@@ -14,5 +14,14 @@ def test_parse_lte_fgi_and_support_flags() -> None:
 
 def test_parse_lte_band_combination_raw_block() -> None:
     parsed = parse_lte_capability(SAMPLE_PATH)
-    assert "Item 4" in parsed["combo_b41c_b42c_ul_b42c"].raw_text
-    assert "bandEUTRA-r13: 42" in parsed["combo_b41c_b42c_ul_b42c"].raw_text
+    assert parsed["combo_b41c_b42c_ul_b42c"].raw_text == (
+        "Item 4\n"
+        "BandCombinationParameters-r13\n"
+        "bandParameterList-r13: 2 items\n"
+        "Item 0\n"
+        "BandParameters-r13\n"
+        "bandEUTRA-r13: 41\n"
+        "Item 1\n"
+        "BandParameters-r13\n"
+        "bandEUTRA-r13: 42"
+    )
