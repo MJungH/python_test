@@ -145,6 +145,42 @@ def test_parse_lte_band_combination_selects_the_valid_item4_block(tmp_path: Path
     ).strip()
 
 
+def test_parse_lte_band_combination_rejects_extra_direct_item2_child(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_extra_item2.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: c (2)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+                        Item 2
+                            BandParameters-r13
+                                bandEUTRA-r13: 43
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    parsed = parse_lte_capability(sample_path)
+    assert "combo_b41c_b42c_ul_b42c" not in parsed
+
+
 def test_parse_lte_band_combination_accepts_blank_line_within_valid_block(tmp_path: Path) -> None:
     sample_path = tmp_path / "lte_blank_line_combo.txt"
     sample_path.write_text(

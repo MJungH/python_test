@@ -117,6 +117,19 @@ def _is_valid_lte_band_combination(block_lines: list[str]) -> bool:
     if not (combo_index < parameter_list_index < item0_index < item1_index):
         return False
 
+    parameter_list_indent = _indent(block_lines[parameter_list_index])
+    direct_child_labels: list[str] = []
+    for line in block_lines[parameter_list_index + 1 :]:
+        if not line.strip():
+            continue
+        child_indent = _indent(line)
+        if child_indent <= parameter_list_indent:
+            break
+        if child_indent == parameter_list_indent + 4:
+            direct_child_labels.append(line.strip())
+    if direct_child_labels != ["Item 0", "Item 1"]:
+        return False
+
     item0_section = block_lines[item0_band_index:item1_index]
     item1_section = block_lines[item1_band_index:]
     return (
