@@ -1,5 +1,8 @@
 featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+featureGroupIndRel9Add-r9: 0101 1100
+featureGroupIndRel10-r10: 1111 0000
 dl-256QAM-r12: supported (0)
+ul-64QAM-r12: supported (0)
 skipFallbackCombRequested-r13: true (0)
 Item 4
     BandCombinationParameters-r13

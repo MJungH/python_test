@@ -30,7 +30,7 @@ def _capture_item_block_at_index(lines: list[str], start_index: int) -> tuple[li
 def _iter_item4_blocks(lines: list[str]) -> list[list[str]]:
     blocks: list[list[str]] = []
     for index, line in enumerate(lines):
-        if line.strip() == "Item 4" and len(line) - len(line.lstrip(" ")) == 0:
+        if line.strip() == "Item 4" and _indent(line) == 0:
             block_text, _ = _capture_item_block_at_index(lines, index)
             blocks.append(block_text)
     return blocks
@@ -145,6 +145,13 @@ def _capture_lte_band_combination(lines: list[str]) -> str:
     raise KeyError("Missing block for Item 4")
 
 
+def _optional_line(lines: list[str], needle: str) -> str | None:
+    try:
+        return find_first_line(lines, needle)
+    except KeyError:
+        return None
+
+
 def parse_lte_capability(path: Path) -> dict[str, ParsedLine | ParsedBlock]:
     lines = read_lines(path)
     parsed: dict[str, ParsedLine | ParsedBlock] = {
@@ -152,6 +159,14 @@ def parse_lte_capability(path: Path) -> dict[str, ParsedLine | ParsedBlock]:
         "dl_256qam": ParsedLine("dl_256qam", find_first_line(lines, "dl-256QAM-r12: supported (0)")),
         "skip_fallback": ParsedLine("skip_fallback", find_first_line(lines, "skipFallbackCombRequested-r13:")),
     }
+    for key, needle in (
+        ("fgi_r9_add", "featureGroupIndRel9Add-r9:"),
+        ("fgi_r10_v1060", "featureGroupIndRel10-r10:"),
+        ("ul_64qam", "ul-64QAM-r12:"),
+    ):
+        line = _optional_line(lines, needle)
+        if line is not None:
+            parsed[key] = ParsedLine(key, line)
     try:
         parsed["combo_b41c_b42c_ul_b42c"] = ParsedBlock(
             "combo_b41c_b42c_ul_b42c", _capture_lte_band_combination(lines)
