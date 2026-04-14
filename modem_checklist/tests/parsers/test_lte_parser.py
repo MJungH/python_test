@@ -117,6 +117,40 @@ def test_parse_lte_band_combination_selects_the_valid_item4_block(tmp_path: Path
     )
 
 
+def test_parse_lte_band_combination_stops_before_top_level_sibling(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_top_level_sibling.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: c (2)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+            """
+        ).strip()
+        + "\nTOP_LEVEL_SIBLING: should not be captured\n",
+        encoding="utf-8",
+    )
+
+    parsed = parse_lte_capability(sample_path)
+    assert parsed["combo_b41c_b42c_ul_b42c"].raw_text.endswith("ca-BandwidthClassDL-r13: c (2)")
+    assert "TOP_LEVEL_SIBLING: should not be captured" not in parsed["combo_b41c_b42c_ul_b42c"].raw_text
+
+
 def test_parse_lte_band_combination_accepts_realistic_full_block_with_bandwidth_classes(tmp_path: Path) -> None:
     sample_path = tmp_path / "lte_realistic_combo.txt"
     sample_path.write_text(
@@ -466,3 +500,46 @@ def test_parse_lte_band_combination_rejects_nested_item4_inside_outer_block(tmp_
         assert "Item 4" in str(exc)
     else:
         raise AssertionError("Expected parse_lte_capability() to reject a nested Item 4 inside an outer Item 4 block")
+
+
+def test_parse_lte_band_combination_rejects_nested_ul_dl_class_lines(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_nested_ul_dl_lines.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    nestedContainer-r13: 1 item
+                                        ca-BandwidthClassDL-r13: c (2)
+                                bandParametersUL-r13
+                                    nestedContainer-r13: 1 item
+                                        ca-BandwidthClassUL-r10: a (0)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    nestedContainer-r13: 1 item
+                                        ca-BandwidthClassUL-r10: c (2)
+                                bandParametersDL-r13
+                                    nestedContainer-r13: 1 item
+                                        ca-BandwidthClassDL-r13: c (2)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to reject nested UL/DL class lines inside unrelated containers")

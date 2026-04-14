@@ -4,16 +4,20 @@ from checklist_app.models import ParsedBlock, ParsedLine
 from checklist_app.parsers.common import find_binary_value, find_first_line, read_lines
 
 
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip(" "))
+
+
 def _capture_item_block_at_index(lines: list[str], start_index: int) -> tuple[list[str], int]:
     line = lines[start_index]
-    indent = len(line) - len(line.lstrip(" "))
+    indent = _indent(line)
     block = [line]
     next_index = start_index + 1
     for next_line in lines[start_index + 1 :]:
         if not next_line.strip():
             break
-        next_indent = len(next_line) - len(next_line.lstrip(" "))
-        if next_indent <= indent and next_line.strip().startswith("Item "):
+        next_indent = _indent(next_line)
+        if next_indent <= indent:
             break
         block.append(next_line)
         next_index += 1
@@ -32,13 +36,13 @@ def _iter_item4_blocks(lines: list[str]) -> list[list[str]]:
 def _find_direct_child_label_index(
     lines: list[str], parent_index: int, label: str, start_index: int | None = None
 ) -> int:
-    parent_indent = len(lines[parent_index]) - len(lines[parent_index].lstrip(" "))
+    parent_indent = _indent(lines[parent_index])
     search_start = parent_index + 1 if start_index is None else start_index
     child_indent: int | None = None
     for next_line in lines[parent_index + 1 :]:
         if not next_line.strip():
             continue
-        child_indent = len(next_line) - len(next_line.lstrip(" "))
+        child_indent = _indent(next_line)
         break
     if child_indent is None:
         raise ValueError(f"Missing label {label}")
@@ -46,7 +50,7 @@ def _find_direct_child_label_index(
         next_line = lines[index]
         if not next_line.strip():
             continue
-        next_indent = len(next_line) - len(next_line.lstrip(" "))
+        next_indent = _indent(next_line)
         if next_indent <= parent_indent:
             break
         if next_indent == child_indent and next_line.strip() == label:
@@ -55,17 +59,22 @@ def _find_direct_child_label_index(
 
 
 def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_class: str | None = None) -> bool:
-    stripped_lines = [line.strip() for line in section_lines]
-    if "BandParameters-r13" not in stripped_lines:
+    if not section_lines or section_lines[0].strip() != "BandParameters-r13":
         return False
-    if f"bandEUTRA-r13: {band}" not in stripped_lines:
-        return False
-    if f"ca-BandwidthClassDL-r13: {dl_class} (2)" not in stripped_lines:
+    try:
+        _find_direct_child_label_index(section_lines, 0, f"bandEUTRA-r13: {band}")
+        dl_params_index = _find_direct_child_label_index(section_lines, 0, "bandParametersDL-r13")
+        _find_direct_child_label_index(section_lines, dl_params_index, f"ca-BandwidthClassDL-r13: {dl_class} (2)")
+    except ValueError:
         return False
     if ul_class is None:
-        if any(line.startswith("ca-BandwidthClassUL-r10:") for line in stripped_lines):
+        if any(line.strip().startswith("ca-BandwidthClassUL-r10:") for line in section_lines):
             return False
-    elif f"ca-BandwidthClassUL-r10: {ul_class} (2)" not in stripped_lines:
+        return True
+    try:
+        ul_params_index = _find_direct_child_label_index(section_lines, 0, "bandParametersUL-r13")
+        _find_direct_child_label_index(section_lines, ul_params_index, f"ca-BandwidthClassUL-r10: {ul_class} (2)")
+    except ValueError:
         return False
     return True
 
@@ -85,17 +94,18 @@ def _is_valid_lte_band_combination(block_lines: list[str]) -> bool:
         item1_index = _find_direct_child_label_index(
             block_lines, parameter_list_index, "Item 1", start_index=item0_index + 1
         )
+        item0_band_index = _find_direct_child_label_index(block_lines, item0_index, "BandParameters-r13")
+        item1_band_index = _find_direct_child_label_index(block_lines, item1_index, "BandParameters-r13")
     except ValueError:
         return False
 
     if not (combo_index < parameter_list_index < item0_index < item1_index):
         return False
 
-    item0_section = block_lines[item0_index:item1_index]
-    item1_section = block_lines[item1_index:]
+    item0_section = block_lines[item0_band_index:item1_index]
+    item1_section = block_lines[item1_band_index:]
     return (
         _has_band_signature(item0_section, "41", "c")
-        and "ca-BandwidthClassUL-r10: c (2)" not in item0_section
         and _has_band_signature(item1_section, "42", "c", "c")
     )
 
