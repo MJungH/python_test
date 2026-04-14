@@ -23,35 +23,33 @@ def _capture_item_block_at_index(lines: list[str], start_index: int) -> tuple[li
 def _iter_item4_blocks(lines: list[str]) -> list[list[str]]:
     blocks: list[list[str]] = []
     for index, line in enumerate(lines):
-        if line.strip() == "Item 4":
+        if line.strip() == "Item 4" and len(line) - len(line.lstrip(" ")) == 0:
             block_text, _ = _capture_item_block_at_index(lines, index)
             blocks.append(block_text)
     return blocks
 
 
-def _find_child_item_indent(lines: list[str], parent_index: int) -> int:
+def _find_direct_child_label_index(
+    lines: list[str], parent_index: int, label: str, start_index: int | None = None
+) -> int:
     parent_indent = len(lines[parent_index]) - len(lines[parent_index].lstrip(" "))
+    search_start = parent_index + 1 if start_index is None else start_index
+    child_indent: int | None = None
     for next_line in lines[parent_index + 1 :]:
         if not next_line.strip():
+            continue
+        child_indent = len(next_line) - len(next_line.lstrip(" "))
+        break
+    if child_indent is None:
+        raise ValueError(f"Missing label {label}")
+    for index in range(search_start, len(lines)):
+        next_line = lines[index]
+        if not next_line.strip():
+            continue
+        next_indent = len(next_line) - len(next_line.lstrip(" "))
+        if next_indent <= parent_indent:
             break
-        if next_line.strip().startswith("Item "):
-            child_indent = len(next_line) - len(next_line.lstrip(" "))
-            if child_indent > parent_indent:
-                return child_indent
-    raise ValueError("Missing child item indentation")
-
-
-def _find_direct_item_index(lines: list[str], start_index: int, label: str, item_indent: int) -> int:
-    for index in range(start_index + 1, len(lines)):
-        line = lines[index]
-        if line.strip() == label and len(line) - len(line.lstrip(" ")) == item_indent:
-            return index
-    raise ValueError(f"Missing direct child item {label}")
-
-
-def _find_label_index(lines: list[str], label: str, start_index: int = 0) -> int:
-    for index in range(start_index, len(lines)):
-        if lines[index].strip() == label:
+        if next_indent == child_indent and next_line.strip() == label:
             return index
     raise ValueError(f"Missing label {label}")
 
@@ -75,13 +73,18 @@ def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_c
 def _is_valid_lte_band_combination(block_lines: list[str]) -> bool:
     if not block_lines or block_lines[0].strip() != "Item 4":
         return False
+    if any(line.strip() == "Item 4" for line in block_lines[1:]):
+        return False
 
     try:
-        combo_index = _find_label_index(block_lines, "BandCombinationParameters-r13")
-        parameter_list_index = _find_label_index(block_lines, "bandParameterList-r13: 2 items", combo_index)
-        item_indent = _find_child_item_indent(block_lines, parameter_list_index)
-        item0_index = _find_direct_item_index(block_lines, parameter_list_index, "Item 0", item_indent)
-        item1_index = _find_direct_item_index(block_lines, item0_index, "Item 1", item_indent)
+        combo_index = _find_direct_child_label_index(block_lines, 0, "BandCombinationParameters-r13")
+        parameter_list_index = _find_direct_child_label_index(
+            block_lines, combo_index, "bandParameterList-r13: 2 items"
+        )
+        item0_index = _find_direct_child_label_index(block_lines, parameter_list_index, "Item 0")
+        item1_index = _find_direct_child_label_index(
+            block_lines, parameter_list_index, "Item 1", start_index=item0_index + 1
+        )
     except ValueError:
         return False
 

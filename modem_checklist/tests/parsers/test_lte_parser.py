@@ -378,3 +378,91 @@ def test_parse_lte_band_combination_rejects_nested_inner_item_before_band41_ul_a
         assert "Item 4" in str(exc)
     else:
         raise AssertionError("Expected parse_lte_capability() to reject nested inner Item content before band 41 UL a")
+
+
+def test_parse_lte_band_combination_rejects_nested_band_parameter_list(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_nested_band_parameter_list.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 1 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                nestedContainer-r13: 1 item
+                                    bandParameterList-r13: 2 items
+                                        Item 0
+                                            BandParameters-r13
+                                                bandEUTRA-r13: 41
+                                                bandParametersDL-r13
+                                                    ca-BandwidthClassDL-r13: c (2)
+                                        Item 1
+                                            BandParameters-r13
+                                                bandEUTRA-r13: 42
+                                                bandParametersUL-r13
+                                                    ca-BandwidthClassUL-r10: c (2)
+                                                bandParametersDL-r13
+                                                    ca-BandwidthClassDL-r13: c (2)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to reject a nested bandParameterList inside Item 4")
+
+
+def test_parse_lte_band_combination_rejects_nested_item4_inside_outer_block(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_nested_item4.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                Item 4
+                                    BandCombinationParameters-r13
+                                        bandParameterList-r13: 2 items
+                                            Item 0
+                                                BandParameters-r13
+                                                    bandEUTRA-r13: 41
+                                            Item 1
+                                                BandParameters-r13
+                                                    bandEUTRA-r13: 42
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: c (2)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to reject a nested Item 4 inside an outer Item 4 block")
