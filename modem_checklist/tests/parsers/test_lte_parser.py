@@ -22,9 +22,15 @@ def test_parse_lte_band_combination_raw_block() -> None:
         "Item 0\n"
         "BandParameters-r13\n"
         "bandEUTRA-r13: 41\n"
+        "bandParametersDL-r13\n"
+        "ca-BandwidthClassDL-r13: c (2)\n"
         "Item 1\n"
         "BandParameters-r13\n"
-        "bandEUTRA-r13: 42"
+        "bandEUTRA-r13: 42\n"
+        "bandParametersUL-r13\n"
+        "ca-BandwidthClassUL-r10: c (2)\n"
+        "bandParametersDL-r13\n"
+        "ca-BandwidthClassDL-r13: c (2)"
     )
 
 
@@ -76,9 +82,15 @@ def test_parse_lte_band_combination_selects_the_valid_item4_block(tmp_path: Path
                         Item 0
                             BandParameters-r13
                                 bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
                         Item 1
                             BandParameters-r13
                                 bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: c (2)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
             """
         ).strip()
         + "\n",
@@ -93,9 +105,15 @@ def test_parse_lte_band_combination_selects_the_valid_item4_block(tmp_path: Path
         "Item 0\n"
         "BandParameters-r13\n"
         "bandEUTRA-r13: 41\n"
+        "bandParametersDL-r13\n"
+        "ca-BandwidthClassDL-r13: c (2)\n"
         "Item 1\n"
         "BandParameters-r13\n"
-        "bandEUTRA-r13: 42"
+        "bandEUTRA-r13: 42\n"
+        "bandParametersUL-r13\n"
+        "ca-BandwidthClassUL-r10: c (2)\n"
+        "bandParametersDL-r13\n"
+        "ca-BandwidthClassDL-r13: c (2)"
     )
 
 
@@ -113,8 +131,6 @@ def test_parse_lte_band_combination_accepts_realistic_full_block_with_bandwidth_
                         Item 0
                             BandParameters-r13
                                 bandEUTRA-r13: 41
-                                bandParametersUL-r13
-                                    ca-BandwidthClassUL-r10: c (2)
                                 bandParametersDL-r13
                                     ca-BandwidthClassDL-r13: c (2)
                         Item 1
@@ -123,7 +139,7 @@ def test_parse_lte_band_combination_accepts_realistic_full_block_with_bandwidth_
                                 bandParametersUL-r13
                                     ca-BandwidthClassUL-r10: c (2)
                                 bandParametersDL-r13
-                                    ca-BandwidthClassDL-r13: a (0)
+                                    ca-BandwidthClassDL-r13: c (2)
             """
         ).strip()
         + "\n",
@@ -138,8 +154,6 @@ def test_parse_lte_band_combination_accepts_realistic_full_block_with_bandwidth_
         "Item 0\n"
         "BandParameters-r13\n"
         "bandEUTRA-r13: 41\n"
-        "bandParametersUL-r13\n"
-        "ca-BandwidthClassUL-r10: c (2)\n"
         "bandParametersDL-r13\n"
         "ca-BandwidthClassDL-r13: c (2)\n"
         "Item 1\n"
@@ -148,7 +162,7 @@ def test_parse_lte_band_combination_accepts_realistic_full_block_with_bandwidth_
         "bandParametersUL-r13\n"
         "ca-BandwidthClassUL-r10: c (2)\n"
         "bandParametersDL-r13\n"
-        "ca-BandwidthClassDL-r13: a (0)"
+        "ca-BandwidthClassDL-r13: c (2)"
     )
 
 
@@ -209,3 +223,77 @@ def test_parse_lte_band_combination_rejects_malformed_item4_block_with_42(tmp_pa
         assert "Item 4" in str(exc)
     else:
         raise AssertionError("Expected parse_lte_capability() to reject a malformed Item 4 block containing 42")
+
+
+def test_parse_lte_band_combination_rejects_41a_42a_item4_block(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_41a_42a.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: a (0)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: a (0)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: a (0)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to reject a 41A + 42A Item 4 block")
+
+
+def test_parse_lte_band_combination_rejects_41c_42a_item4_block(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_41c_42a.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: a (0)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: a (0)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to reject a 41C + 42A Item 4 block")

@@ -7,6 +7,12 @@ Item 4
             Item 0
                 BandParameters-r13
                     bandEUTRA-r13: 41
+                    bandParametersDL-r13
+                        ca-BandwidthClassDL-r13: c (2)
             Item 1
                 BandParameters-r13
-                bandEUTRA-r13: 42
+                    bandEUTRA-r13: 42
+                    bandParametersUL-r13
+                        ca-BandwidthClassUL-r10: c (2)
+                    bandParametersDL-r13
+                        ca-BandwidthClassDL-r13: c (2)

@@ -4,21 +4,41 @@ from checklist_app.models import ParsedBlock, ParsedLine
 from checklist_app.parsers.common import find_binary_value, find_first_line, read_lines
 
 
+def _capture_item_block_at_index(lines: list[str], start_index: int) -> tuple[str, int]:
+    line = lines[start_index]
+    indent = len(line) - len(line.lstrip(" "))
+    block = [line.strip()]
+    next_index = start_index + 1
+    for next_line in lines[start_index + 1 :]:
+        if not next_line.strip():
+            break
+        next_indent = len(next_line) - len(next_line.lstrip(" "))
+        if next_indent <= indent and next_line.strip().startswith("Item "):
+            break
+        block.append(next_line.strip())
+        next_index += 1
+    return "\n".join(block), next_index
+
+
 def _iter_item4_blocks(lines: list[str]) -> list[str]:
     blocks: list[str] = []
     for index, line in enumerate(lines):
         if line.strip() == "Item 4":
-            indent = len(line) - len(line.lstrip(" "))
-            block = [line.strip()]
-            for next_line in lines[index + 1 :]:
-                if not next_line.strip():
-                    break
-                next_indent = len(next_line) - len(next_line.lstrip(" "))
-                if next_indent <= indent and next_line.strip().startswith("Item "):
-                    break
-                block.append(next_line.strip())
-            blocks.append("\n".join(block))
+            block_text, _ = _capture_item_block_at_index(lines, index)
+            blocks.append(block_text)
     return blocks
+
+
+def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_class: str | None = None) -> bool:
+    if f"BandParameters-r13" not in section_lines:
+        return False
+    if f"bandEUTRA-r13: {band}" not in section_lines:
+        return False
+    if f"ca-BandwidthClassDL-r13: {dl_class} (2)" not in section_lines:
+        return False
+    if ul_class is not None and f"ca-BandwidthClassUL-r10: {ul_class} (2)" not in section_lines:
+        return False
+    return True
 
 
 def _is_valid_lte_band_combination(block_text: str) -> bool:
@@ -40,10 +60,9 @@ def _is_valid_lte_band_combination(block_text: str) -> bool:
     item0_section = lines[item0_index:item1_index]
     item1_section = lines[item1_index:]
     return (
-        "BandParameters-r13" in item0_section
-        and "bandEUTRA-r13: 41" in item0_section
-        and "BandParameters-r13" in item1_section
-        and "bandEUTRA-r13: 42" in item1_section
+        _has_band_signature(item0_section, "41", "c")
+        and "ca-BandwidthClassUL-r10: c (2)" not in item0_section
+        and _has_band_signature(item1_section, "42", "c", "c")
     )
 
 
