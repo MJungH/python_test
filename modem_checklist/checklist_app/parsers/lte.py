@@ -58,22 +58,33 @@ def _find_direct_child_label_index(
     raise ValueError(f"Missing label {label}")
 
 
+def _direct_child_block(
+    lines: list[str], parent_index: int, label: str, start_index: int | None = None
+) -> list[str]:
+    child_index = _find_direct_child_label_index(lines, parent_index, label, start_index=start_index)
+    return _capture_item_block_at_index(lines, child_index)[0]
+
+
 def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_class: str | None = None) -> bool:
     if not section_lines or section_lines[0].strip() != "BandParameters-r13":
         return False
     try:
         _find_direct_child_label_index(section_lines, 0, f"bandEUTRA-r13: {band}")
-        dl_params_index = _find_direct_child_label_index(section_lines, 0, "bandParametersDL-r13")
-        _find_direct_child_label_index(section_lines, dl_params_index, f"ca-BandwidthClassDL-r13: {dl_class} (2)")
+        dl_section = _direct_child_block(section_lines, 0, "bandParametersDL-r13")
+        _find_direct_child_label_index(dl_section, 0, f"ca-BandwidthClassDL-r13: {dl_class} (2)")
     except ValueError:
         return False
     if ul_class is None:
         if any(line.strip().startswith("ca-BandwidthClassUL-r10:") for line in section_lines):
             return False
-        return True
+        try:
+            _find_direct_child_label_index(section_lines, 0, "bandParametersUL-r13")
+        except ValueError:
+            return True
+        return False
     try:
-        ul_params_index = _find_direct_child_label_index(section_lines, 0, "bandParametersUL-r13")
-        _find_direct_child_label_index(section_lines, ul_params_index, f"ca-BandwidthClassUL-r10: {ul_class} (2)")
+        ul_section = _direct_child_block(section_lines, 0, "bandParametersUL-r13")
+        _find_direct_child_label_index(ul_section, 0, f"ca-BandwidthClassUL-r10: {ul_class} (2)")
     except ValueError:
         return False
     return True
@@ -113,7 +124,7 @@ def _is_valid_lte_band_combination(block_lines: list[str]) -> bool:
 def _capture_lte_band_combination(lines: list[str]) -> str:
     for block_lines in _iter_item4_blocks(lines):
         if _is_valid_lte_band_combination(block_lines):
-            return "\n".join(line.strip() for line in block_lines)
+            return "\n".join(block_lines)
     raise KeyError("Missing block for Item 4")
 
 
