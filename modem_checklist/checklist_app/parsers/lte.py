@@ -22,17 +22,29 @@ def _iter_item4_blocks(lines: list[str]) -> list[str]:
 
 
 def _is_valid_lte_band_combination(block_text: str) -> bool:
-    return block_text.splitlines() == [
-        "Item 4",
-        "BandCombinationParameters-r13",
-        "bandParameterList-r13: 2 items",
-        "Item 0",
-        "BandParameters-r13",
-        "bandEUTRA-r13: 41",
-        "Item 1",
-        "BandParameters-r13",
-        "bandEUTRA-r13: 42",
-    ]
+    lines = block_text.splitlines()
+    if not lines or lines[0] != "Item 4":
+        return False
+
+    try:
+        combo_index = lines.index("BandCombinationParameters-r13")
+        parameter_list_index = lines.index("bandParameterList-r13: 2 items")
+        item0_index = lines.index("Item 0", parameter_list_index + 1)
+        item1_index = lines.index("Item 1", item0_index + 1)
+    except ValueError:
+        return False
+
+    if not (combo_index < parameter_list_index < item0_index < item1_index):
+        return False
+
+    item0_section = lines[item0_index:item1_index]
+    item1_section = lines[item1_index:]
+    return (
+        "BandParameters-r13" in item0_section
+        and "bandEUTRA-r13: 41" in item0_section
+        and "BandParameters-r13" in item1_section
+        and "bandEUTRA-r13: 42" in item1_section
+    )
 
 
 def _capture_lte_band_combination(lines: list[str]) -> str:
