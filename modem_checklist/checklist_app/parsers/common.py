@@ -27,7 +27,8 @@ def capture_item_block(lines: list[str], item_label: str) -> str:
             block = [line]
             for next_line in lines[index + 1 :]:
                 if not next_line.strip():
-                    break
+                    block.append(next_line)
+                    continue
                 next_indent = len(next_line) - len(next_line.lstrip(" "))
                 if next_indent <= indent:
                     break

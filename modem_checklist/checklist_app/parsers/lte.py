@@ -13,14 +13,17 @@ def _capture_item_block_at_index(lines: list[str], start_index: int) -> tuple[li
     indent = _indent(line)
     block = [line]
     next_index = start_index + 1
-    for next_line in lines[start_index + 1 :]:
+    for index in range(start_index + 1, len(lines)):
+        next_line = lines[index]
         if not next_line.strip():
-            break
+            block.append(next_line)
+            next_index = index + 1
+            continue
         next_indent = _indent(next_line)
         if next_indent <= indent:
             break
         block.append(next_line)
-        next_index += 1
+        next_index = index + 1
     return block, next_index
 
 
@@ -131,9 +134,15 @@ def _capture_lte_band_combination(lines: list[str]) -> str:
 
 def parse_lte_capability(path: Path) -> dict[str, ParsedLine | ParsedBlock]:
     lines = read_lines(path)
-    return {
+    parsed: dict[str, ParsedLine | ParsedBlock] = {
         "fgi_r9_fdd": ParsedLine("fgi_r9_fdd", find_binary_value(find_first_line(lines, "featureGroupIndicators:"))),
         "dl_256qam": ParsedLine("dl_256qam", find_first_line(lines, "dl-256QAM-r12: supported (0)")),
         "skip_fallback": ParsedLine("skip_fallback", find_first_line(lines, "skipFallbackCombRequested-r13:")),
-        "combo_b41c_b42c_ul_b42c": ParsedBlock("combo_b41c_b42c_ul_b42c", _capture_lte_band_combination(lines)),
     }
+    try:
+        parsed["combo_b41c_b42c_ul_b42c"] = ParsedBlock(
+            "combo_b41c_b42c_ul_b42c", _capture_lte_band_combination(lines)
+        )
+    except KeyError:
+        pass
+    return parsed
