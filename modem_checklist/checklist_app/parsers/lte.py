@@ -36,7 +36,10 @@ def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_c
         return False
     if f"ca-BandwidthClassDL-r13: {dl_class} (2)" not in section_lines:
         return False
-    if ul_class is not None and f"ca-BandwidthClassUL-r10: {ul_class} (2)" not in section_lines:
+    if ul_class is None:
+        if any(line.startswith("ca-BandwidthClassUL-r10:") for line in section_lines):
+            return False
+    elif f"ca-BandwidthClassUL-r10: {ul_class} (2)" not in section_lines:
         return False
     return True
 
