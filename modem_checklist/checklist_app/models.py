@@ -31,3 +31,9 @@ class FiveGCombinationRow:
     tag: str
     ul_cc_values: list[str] = field(default_factory=list)
     dl_cc_values: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class ParsedCapability:
+    items: dict[str, ParsedLine | ParsedBlock]
+    combination_rows: list[FiveGCombinationRow] = field(default_factory=list)

@@ -40,3 +40,22 @@ def test_parse_backup_returns_band_combination_block() -> None:
                                 ca-BandwidthClassDL-r13: c (2)
         """
     ).strip()
+
+
+def test_parse_backup_prefers_v1060_evidence_when_present(tmp_path: Path) -> None:
+    sample_path = tmp_path / "backup_v1060.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            featureGroupIndRel10-v1060: 1111 0000
+            dl-256QAM-r12: supported (0)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    parsed = parse_backup_capability(sample_path)
+
+    assert parsed["fgi_r10_v1060"].raw_text == "featureGroupIndRel10-v1060: 1111 0000"

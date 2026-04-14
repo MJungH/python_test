@@ -62,3 +62,23 @@ def test_parse_lte_returns_additional_evidence_keys(tmp_path: Path) -> None:
     assert parsed["ul_64qam"].raw_text == "ul-64QAM-r12: supported (0)"
     assert parsed["skip_fallback"].raw_text == "skipFallbackCombRequested-r13: true (0)"
     assert parsed["combo_b41c_b42c_ul_b42c"].raw_text.startswith("Item 4\n    BandCombinationParameters-r13")
+
+
+def test_parse_lte_prefers_v1060_evidence_when_present(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_v1060.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            featureGroupIndRel10-v1060: 1111 0000
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    parsed = parse_lte_capability(sample_path)
+
+    assert parsed["fgi_r10_v1060"].raw_text == "featureGroupIndRel10-v1060: 1111 0000"

@@ -1,5 +1,6 @@
 import runpy
 
+from checklist_app.gui import AppState
 from checklist_app.versioning import extract_version
 
 
@@ -53,9 +54,12 @@ def test_main_module_runs_bootstrap_entry_point(monkeypatch) -> None:
     assert calls == [True]
 
 
-def test_run_app_emits_bootstrap_signal(capsys) -> None:
-    from checklist_app.gui import run_app
+def test_app_state_defaults() -> None:
+    state = AppState()
 
-    run_app()
-
-    assert capsys.readouterr().out.strip() == "Modem checklist GUI bootstrap stub"
+    assert state.version_input == ""
+    assert state.template_path == ""
+    assert state.nr_path == ""
+    assert state.lte_path == ""
+    assert state.backup_path == ""
+    assert state.output_dir == ""

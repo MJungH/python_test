@@ -1,8 +1,14 @@
 from pathlib import Path
 
 from checklist_app.models import ParsedBlock, ParsedLine
-from checklist_app.parsers.common import find_binary_value, find_first_line, read_lines
-from checklist_app.parsers.lte import _capture_lte_band_combination
+from checklist_app.parsers.common import (
+    capture_lte_band_combination,
+    find_binary_value,
+    find_binary_value_or_line,
+    find_first_available_line,
+    find_first_line,
+    read_lines,
+)
 
 
 def _optional_line(lines: list[str], needle: str) -> str | None:
@@ -18,15 +24,22 @@ def parse_backup_capability(path: Path) -> dict[str, ParsedLine | ParsedBlock]:
         "fgi_r9_fdd": ParsedLine("fgi_r9_fdd", find_binary_value(find_first_line(lines, "featureGroupIndicators:"))),
         "dl_256qam": ParsedLine("dl_256qam", find_first_line(lines, "dl-256QAM-r12: supported (0)")),
     }
-    for key, needle in (
-        ("fgi_r9_add", "featureGroupIndRel9Add-r9:"),
-        ("fgi_r10_v1060", "featureGroupIndRel10-r10:"),
-        ("ul_64qam", "ul-64QAM-r12:"),
-        ("power_class", "ue-PowerClass-N-r13:"),
+    for key, line, binary_mode in (
+        ("fgi_r9_add", _optional_line(lines, "featureGroupIndRel9Add-r9:"), True),
+        ("fgi_r10_fdd", _optional_line(lines, "featureGroupIndRel10-r10:"), True),
+        ("fgi_r10_tdd", _optional_line(lines, "featureGroupIndRel10-v1060:"), True),
+        (
+            "fgi_r10_v1060",
+            find_first_available_line(lines, ("featureGroupIndRel10-v1060:", "featureGroupIndRel10-r10:")),
+            True,
+        ),
+        ("ul_64qam", _optional_line(lines, "ul-64QAM-r12:"), False),
+        ("power_class", _optional_line(lines, "ue-PowerClass-N-r13:"), False),
+        ("band_b1", _optional_line(lines, "bandEUTRA: 1"), False),
+        ("band_b8", _optional_line(lines, "bandEUTRA: 8"), False),
     ):
-        line = _optional_line(lines, needle)
         if line is not None:
-            parsed[key] = ParsedLine(key, line)
+            parsed[key] = ParsedLine(key, find_binary_value_or_line(line) if binary_mode else line)
     try:
         parsed["mimo_ul_r10"] = ParsedLine(
             "mimo_ul_r10", find_first_line(lines, "supportedMIMO-CapabilityUL-r10:")
@@ -35,7 +48,7 @@ def parse_backup_capability(path: Path) -> dict[str, ParsedLine | ParsedBlock]:
         pass
     try:
         parsed["combo_b41c_b42c_ul_b42c"] = ParsedBlock(
-            "combo_b41c_b42c_ul_b42c", _capture_lte_band_combination(lines)
+            "combo_b41c_b42c_ul_b42c", capture_lte_band_combination(lines)
         )
     except KeyError:
         pass

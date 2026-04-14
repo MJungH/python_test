@@ -2,6 +2,12 @@
 
 Desktop tool for applying UE capability evidence to the Rudolf checklist workbook.
 
+## Install
+
+```bash
+python -m pip install -r requirements.txt
+```
+
 ## Run
 
 ```bash
