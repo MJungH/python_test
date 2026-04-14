@@ -65,6 +65,13 @@ def _direct_child_block(
     return _capture_item_block_at_index(lines, child_index)[0]
 
 
+def _contains_ul_related_descendant(lines: list[str]) -> bool:
+    return any(
+        line.strip() == "bandParametersUL-r13" or line.strip().startswith("ca-BandwidthClassUL-r10:")
+        for line in lines[1:]
+    )
+
+
 def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_class: str | None = None) -> bool:
     if not section_lines or section_lines[0].strip() != "BandParameters-r13":
         return False
@@ -75,13 +82,7 @@ def _has_band_signature(section_lines: list[str], band: str, dl_class: str, ul_c
     except ValueError:
         return False
     if ul_class is None:
-        if any(line.strip().startswith("ca-BandwidthClassUL-r10:") for line in section_lines):
-            return False
-        try:
-            _find_direct_child_label_index(section_lines, 0, "bandParametersUL-r13")
-        except ValueError:
-            return True
-        return False
+        return not _contains_ul_related_descendant(section_lines)
     try:
         ul_section = _direct_child_block(section_lines, 0, "bandParametersUL-r13")
         _find_direct_child_label_index(ul_section, 0, f"ca-BandwidthClassUL-r10: {ul_class} (2)")

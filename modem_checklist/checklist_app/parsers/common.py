@@ -24,13 +24,13 @@ def capture_item_block(lines: list[str], item_label: str) -> str:
     for index, line in enumerate(lines):
         if line.strip() == item_label:
             indent = len(line) - len(line.lstrip(" "))
-            block = [line.strip()]
+            block = [line]
             for next_line in lines[index + 1 :]:
                 if not next_line.strip():
                     break
                 next_indent = len(next_line) - len(next_line.lstrip(" "))
-                if next_indent <= indent and next_line.strip().startswith("Item "):
+                if next_indent <= indent:
                     break
-                block.append(next_line.strip())
+                block.append(next_line)
             return "\n".join(block)
     raise KeyError(f"Missing block for {item_label}")

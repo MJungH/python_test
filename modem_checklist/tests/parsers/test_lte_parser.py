@@ -1,6 +1,7 @@
 from pathlib import Path
 from textwrap import dedent
 
+from checklist_app.parsers.common import capture_item_block
 from checklist_app.parsers.lte import parse_lte_capability
 
 SAMPLE_PATH = Path(__file__).resolve().parent / "fixtures" / "lte_uecapa.txt"
@@ -34,6 +35,17 @@ def test_parse_lte_band_combination_raw_block() -> None:
                                 ca-BandwidthClassDL-r13: c (2)
         """
     ).strip()
+
+
+def test_capture_item_block_preserves_indentation_and_stops_before_top_level_sibling() -> None:
+    lines = [
+        "Header",
+        "  Item 4",
+        "    BandCombinationParameters-r13",
+        "TOP_LEVEL_SIBLING: should not be captured",
+    ]
+
+    assert capture_item_block(lines, "Item 4") == "  Item 4\n    BandCombinationParameters-r13"
 
 
 def test_parse_lte_band_combination_raises_when_combo_signature_is_missing(tmp_path: Path) -> None:
@@ -607,3 +619,44 @@ def test_parse_lte_band_combination_rejects_nested_ul_dl_class_lines(tmp_path: P
         assert "Item 4" in str(exc)
     else:
         raise AssertionError("Expected parse_lte_capability() to reject nested UL/DL class lines inside unrelated containers")
+
+
+def test_parse_lte_band_combination_rejects_nested_ul_subtree_hidden_in_band41(tmp_path: Path) -> None:
+    sample_path = tmp_path / "lte_nested_ul_subtree_band41.txt"
+    sample_path.write_text(
+        dedent(
+            """
+            featureGroupIndicators: 5c0dd886 [bit length 32, 0101 1100  0000 1101  1101 1000  1000 0110 decimal value 1544411270]
+            dl-256QAM-r12: supported (0)
+            skipFallbackCombRequested-r13: true (0)
+            Item 4
+                BandCombinationParameters-r13
+                    bandParameterList-r13: 2 items
+                        Item 0
+                            BandParameters-r13
+                                bandEUTRA-r13: 41
+                                bandParametersDL-r13
+                                    nestedContainer-r13: 1 item
+                                        bandParametersUL-r13
+                                            ca-BandwidthClassUL-r10: a (0)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+                        Item 1
+                            BandParameters-r13
+                                bandEUTRA-r13: 42
+                                bandParametersUL-r13
+                                    ca-BandwidthClassUL-r10: c (2)
+                                bandParametersDL-r13
+                                    ca-BandwidthClassDL-r13: c (2)
+            """
+        ).strip()
+        + "\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_lte_capability(sample_path)
+    except KeyError as exc:
+        assert "Item 4" in str(exc)
+    else:
+        raise AssertionError("Expected parse_lte_capability() to reject a nested bandParametersUL-r13 subtree hidden in band 41")
